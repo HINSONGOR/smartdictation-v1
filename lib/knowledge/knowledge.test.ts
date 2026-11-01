@@ -10,6 +10,7 @@ import { parseQaResult } from "@/lib/scan/qaScan";
 import { KnowledgeService, vocabItemsText, vocabLanguage } from "./KnowledgeService";
 import { KNOWLEDGE_PACKS } from "./packs";
 import { FILL_IN_WORDS } from "./packsChinese";
+import { CIRCLE_PERIMETER_PACK } from "./packsCircle";
 import { DISPLACEMENT_PACK } from "./packsDisplacement";
 
 const codeOf = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => (e instanceof ServiceError ? e.code : String(e)));
@@ -111,8 +112,8 @@ describe("knowledge packs", () => {
     }
     const items = await knowledge.list("a");
     const math = items.filter((i) => i.subjectId === "math");
-    expect(math.filter((i) => i.kind === "note")).toHaveLength(11); // 9 shapes + tips + displacement
-    expect(math.filter((i) => i.kind === "example")).toHaveLength(13); // 9 shapes + 4 displacement
+    expect(math.filter((i) => i.kind === "note")).toHaveLength(12); // 9 shapes + tips + displacement + circle
+    expect(math.filter((i) => i.kind === "example")).toHaveLength(16); // 9 shapes + 4 displacement + 3 circle
     const english = items.filter((i) => i.subjectId === "english");
     expect(english.filter((i) => i.kind === "note")).toHaveLength(12); // 11 tenses + traps
     expect(english.filter((i) => i.kind === "qa")).toHaveLength(18);
@@ -143,6 +144,17 @@ describe("knowledge packs", () => {
     expect(62.8 + 12.56 * 2).toBeCloseTo(87.92);
     expect(answers).toContain("87.92 cm²");
     expect((5 * 4 + 5 * 3 + 4 * 3) * 2).toBe(94);
+  });
+
+  it("circle perimeter examples add up", () => {
+    const answers = CIRCLE_PERIMETER_PACK.filter((i) => i.kind === "example").map((i) => i.answer).join("\n");
+    expect(3.14 * 10 / 2 + 10).toBeCloseTo(25.7);
+    expect((22 / 7) * 10 / 2 + 10).toBeCloseTo(25 + 5 / 7);
+    expect((22 / 7) * 42 * 0.75 + 42).toBeCloseTo(141);
+    expect(3.14 * 42 * 0.75 + 42).toBeCloseTo(140.91);
+    expect((22 / 7) * 21 / 2).toBeCloseTo(33); // the wrong answer's arc
+    expect((22 / 7) * 14).toBeCloseTo(44);
+    for (const a of ["25.7 cm", "25 5/7 cm", "141 cm", "140.91 cm", "44 cm"]) expect(answers).toContain(a);
   });
 
   it("displacement examples add up", () => {

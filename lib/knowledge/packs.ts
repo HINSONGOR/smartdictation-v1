@@ -1,5 +1,6 @@
 import type { KnowledgeInput } from "@/types";
 import { FILL_IN_LIST_TITLE, FILL_IN_WORDS } from "./packsChinese";
+import { CIRCLE_PERIMETER_PACK } from "./packsCircle";
 import { DISPLACEMENT_PACK } from "./packsDisplacement";
 import { ENGLISH_TENSE_CARDS, ENGLISH_TENSE_NOTES } from "./packsEnglish";
 
@@ -14,6 +15,7 @@ export interface KnowledgePack {
     | "knowledge.pack.shapes"
     | "knowledge.pack.shapeCards"
     | "knowledge.pack.displacement"
+    | "knowledge.pack.circlePerimeter"
     | "knowledge.pack.fillIn"
     | "knowledge.pack.tenses"
     | "knowledge.pack.tenseCards";
@@ -136,6 +138,7 @@ export const KNOWLEDGE_PACKS: KnowledgePack[] = [
   { id: "shapes", titleKey: "knowledge.pack.shapes", items: SHAPES },
   { id: "shapeCards", titleKey: "knowledge.pack.shapeCards", items: SHAPE_CARDS },
   { id: "displacement", titleKey: "knowledge.pack.displacement", items: DISPLACEMENT_PACK },
+  { id: "circlePerimeter", titleKey: "knowledge.pack.circlePerimeter", items: CIRCLE_PERIMETER_PACK },
   { id: "fillIn", titleKey: "knowledge.pack.fillIn", items: FILL_IN_WORDS, dictationTitle: FILL_IN_LIST_TITLE },
   { id: "tenses", titleKey: "knowledge.pack.tenses", items: ENGLISH_TENSE_NOTES },
   { id: "tenseCards", titleKey: "knowledge.pack.tenseCards", items: ENGLISH_TENSE_CARDS },
