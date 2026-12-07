@@ -12,6 +12,7 @@ import { KNOWLEDGE_PACKS } from "./packs";
 import { FILL_IN_WORDS } from "./packsChinese";
 import { CIRCLE_PERIMETER_PACK } from "./packsCircle";
 import { DISPLACEMENT_PACK } from "./packsDisplacement";
+import { IDIOM_FILL_IN } from "./packsIdioms";
 
 const codeOf = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => (e instanceof ServiceError ? e.code : String(e)));
 
@@ -118,17 +119,20 @@ describe("knowledge packs", () => {
     expect(english.filter((i) => i.kind === "note")).toHaveLength(12); // 11 tenses + traps
     expect(english.filter((i) => i.kind === "qa")).toHaveLength(18);
     const chinese = items.filter((i) => i.subjectId === "chinese");
-    expect(chinese.filter((i) => i.kind === "vocab").map((i) => i.title)).toHaveLength(7);
-    expect(chinese.filter((i) => i.kind === "qa")).toHaveLength(7);
+    expect(chinese.filter((i) => i.kind === "vocab").map((i) => i.title)).toHaveLength(13); // 7 words + 6 idioms
+    expect(chinese.filter((i) => i.kind === "qa")).toHaveLength(13);
     expect(math.length + english.length + chinese.length).toBe(items.length);
   });
 
-  it("fill-in words make a dictation list whose hints never give the word away", () => {
-    const words = FILL_IN_WORDS.filter((i) => i.kind === "vocab");
-    expect(words.map((w) => w.title)).toEqual(["飛濺", "橫生", "烽火", "依舊", "時勢", "驚惶", "渾身解數"]);
+  it.each([
+    ["fill-in words", FILL_IN_WORDS, ["飛濺", "橫生", "烽火", "依舊", "時勢", "驚惶", "渾身解數"]],
+    ["idioms", IDIOM_FILL_IN, ["貽笑大方", "碩果僅存", "班門弄斧", "螳螂捕蟬", "無濟於事", "嘩眾取寵"]],
+  ])("%s make a dictation list whose hints never give the word away", (_name, pack, titles) => {
+    const words = pack.filter((i) => i.kind === "vocab");
+    expect(words.map((w) => w.title)).toEqual(titles);
     expect(vocabLanguage(words)).toBe("zh");
     const lines = vocabItemsText(words).split("\n");
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(titles.length);
     for (const line of lines) {
       const [word, hint] = line.split(" | ");
       expect(hint).toBeTruthy();
