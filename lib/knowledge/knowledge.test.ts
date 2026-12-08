@@ -13,6 +13,7 @@ import { FILL_IN_WORDS } from "./packsChinese";
 import { CIRCLE_PERIMETER_PACK } from "./packsCircle";
 import { DISPLACEMENT_PACK } from "./packsDisplacement";
 import { IDIOM_FILL_IN } from "./packsIdioms";
+import { IDIOM_FILL_IN_2 } from "./packsIdioms2";
 
 const codeOf = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => (e instanceof ServiceError ? e.code : String(e)));
 
@@ -119,14 +120,16 @@ describe("knowledge packs", () => {
     expect(english.filter((i) => i.kind === "note")).toHaveLength(12); // 11 tenses + traps
     expect(english.filter((i) => i.kind === "qa")).toHaveLength(18);
     const chinese = items.filter((i) => i.subjectId === "chinese");
-    expect(chinese.filter((i) => i.kind === "vocab").map((i) => i.title)).toHaveLength(13); // 7 words + 6 idioms
-    expect(chinese.filter((i) => i.kind === "qa")).toHaveLength(13);
+    expect(chinese.filter((i) => i.kind === "vocab").map((i) => i.title)).toHaveLength(19); // 7 words + 6 + 6 idioms
+    expect(chinese.filter((i) => i.kind === "qa")).toHaveLength(19);
+    expect(chinese.filter((i) => i.kind === "note")).toHaveLength(3);
     expect(math.length + english.length + chinese.length).toBe(items.length);
   });
 
   it.each([
     ["fill-in words", FILL_IN_WORDS, ["飛濺", "橫生", "烽火", "依舊", "時勢", "驚惶", "渾身解數"]],
     ["idioms", IDIOM_FILL_IN, ["貽笑大方", "碩果僅存", "班門弄斧", "螳螂捕蟬", "無濟於事", "嘩眾取寵"]],
+    ["idioms (2)", IDIOM_FILL_IN_2, ["罄竹難書", "掩耳盜鈴", "責無旁貸", "庸人自擾", "德高望重", "馬首是瞻"]],
   ])("%s make a dictation list whose hints never give the word away", (_name, pack, titles) => {
     const words = pack.filter((i) => i.kind === "vocab");
     expect(words.map((w) => w.title)).toEqual(titles);
