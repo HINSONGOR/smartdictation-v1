@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useApp } from "@/components/layout/AppProvider";
 import { CheckIcon } from "@/components/ui/icons";
-import { categoryFor } from "@/lib/planner/plannerRules";
+import { categoryFor, daysBetween } from "@/lib/planner/plannerRules";
 import type { PlannerOptions } from "@/lib/planner/PlannerService";
-import type { StudentTask } from "@/types";
+import type { DateKey, StudentTask } from "@/types";
 import { COLOR_HEX, categoryName, formatDay, linkHref, plannerRoutes, subjectName } from "./plannerUi";
 
 /**
@@ -18,6 +18,7 @@ export function TaskRow({
   showDate = false,
   overdue = false,
   examTitle,
+  dueFrom,
   onToggle,
 }: {
   task: StudentTask;
@@ -26,9 +27,24 @@ export function TaskRow({
   overdue?: boolean;
   /** For revision tasks: the exam they prepare for. */
   examTitle?: string;
+  /** Homework carried on today's list (today's date): show its deadline. */
+  dueFrom?: DateKey;
   onToggle: (task: StudentTask) => void;
 }) {
   const { t, settings } = useApp();
+  const daysLeft = dueFrom ? daysBetween(dueFrom, task.date) : null;
+  const dueDay = formatDay(task.date, settings.locale);
+  const due =
+    daysLeft === null
+      ? null
+      : daysLeft < 0
+        ? t("planner.duePast", { date: dueDay, n: -daysLeft })
+        : daysLeft === 0
+          ? t("planner.dueToday")
+          : daysLeft === 1
+            ? t("planner.dueTomorrow", { date: dueDay })
+            : t("planner.dueIn", { date: dueDay, n: daysLeft });
+  const late = overdue || (daysLeft !== null && daysLeft < 0 && !task.done);
   const category = categoryFor(task, options.categories);
   const subject = options.subjects.find((s) => s.id === task.subjectId);
   const doneAt =
@@ -47,7 +63,7 @@ export function TaskRow({
 
   return (
     <li
-      className={`flex items-stretch overflow-hidden rounded-control border bg-surface ${overdue ? "border-danger" : "border-border"}`}
+      className={`flex items-stretch overflow-hidden rounded-control border bg-surface ${late ? "border-danger" : "border-border"}`}
     >
       <span aria-hidden="true" className="w-1.5 shrink-0" style={{ backgroundColor: COLOR_HEX[subject?.color ?? category.color] }} />
       <button
@@ -71,8 +87,9 @@ export function TaskRow({
           <span aria-hidden="true">{category.icon} </span>
           {task.title}
         </span>
-        <span className={`block truncate text-xs ${overdue ? "text-danger" : "text-muted"}`}>
+        <span className={`block truncate text-xs ${late ? "text-danger" : "text-muted"}`}>
           {overdue && `${t("planner.overdue")} · `}
+          {due && <span className={`font-medium ${late ? "" : "text-foreground"}`}>{due} · </span>}
           {doneAt && <span className="font-medium text-success">{t("planner.doneAt", { time: doneAt })} · </span>}
           {details.join(" · ")}
         </span>

@@ -79,11 +79,7 @@ export function ScanPage({ student }: { student: StudentSummary }) {
       const parsed = (handbook ? parseHomeworkResult : parseScanResult)(answer, today, options.subjects, subjectNames);
       if (parsed === null) throw new Error("unreadable");
       if (parsed.length === 0) setError(t("scan.nothingFound"));
-      // The hand-in date goes in front of the notes ("交：12月10日（四）").
-      const items = parsed.map((i) =>
-        i.due ? { ...i, notes: [t("scan.due", { date: formatDay(i.due, settings.locale) }), i.notes].filter(Boolean).join(" · ") } : i,
-      );
-      const added = items.map((i) => ({ ...i, plan: i.categoryId === "exam" && i.scope.length > 0, planDays: 5, scopeText: i.scope.join("、") }));
+      const added = parsed.map((i) => ({ ...i, plan: i.categoryId === "exam" && i.scope.length > 0, planDays: 5, scopeText: i.scope.join("、") }));
       setRows((prev) => [...prev, ...added]);
       setPhase(had || added.length ? { kind: "review" } : { kind: "pick" });
     } catch (err) {

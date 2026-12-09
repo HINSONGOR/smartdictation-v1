@@ -10,16 +10,17 @@ const task = (patch: Partial<StudentTask>): StudentTask => ({
 });
 
 describe("homework reminder", () => {
-  it("counts today's homework and earlier unfinished one-off homework", () => {
+  it("counts unticked homework due by tomorrow, and late one-off homework", () => {
     const tasks = [
       task({ id: "today" }),
       task({ id: "done", done: true }),
       task({ id: "late", date: "2026-12-08" }),
       task({ id: "missed-routine", date: "2026-12-08", routineId: "r" }), // a missed day of a repeat doesn't pile up
       task({ id: "tomorrow", date: "2026-12-10" }),
+      task({ id: "next-week", date: "2026-12-16" }), // on the list, but doesn't ring yet
       task({ id: "exam", categoryId: "exam" }),
     ];
-    expect(pendingHomework(tasks, "2026-12-09").map((t) => t.id)).toEqual(["late", "today"]);
+    expect(pendingHomework(tasks, "2026-12-09").map((t) => t.id)).toEqual(["late", "today", "tomorrow"]);
   });
 
   it("rings only when on, after the set time, and not turned off for today", () => {

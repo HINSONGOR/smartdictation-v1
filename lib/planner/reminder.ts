@@ -1,10 +1,14 @@
 import type { DateKey, HomeworkReminder, StudentTask } from "@/types";
-import { dateKey } from "./plannerRules";
+import { addDays, dateKey } from "./plannerRules";
 
-/** Homework still to tick: today's, plus earlier one-off homework not done yet. */
+/**
+ * Homework the reminder rings for: not ticked and due today or tomorrow, or past its deadline.
+ * Homework due later stays on the list but doesn't ring. Same rule as supabase/migrations/006.
+ */
 export function pendingHomework(tasks: StudentTask[], today: DateKey): StudentTask[] {
+  const tomorrow = addDays(today, 1);
   return tasks
-    .filter((t) => t.categoryId === "homework" && !t.done && (t.date === today || (t.date < today && !t.routineId)))
+    .filter((t) => t.categoryId === "homework" && !t.done && !t.repeat && (t.date === today || (!t.routineId && t.date <= tomorrow)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
 }
 

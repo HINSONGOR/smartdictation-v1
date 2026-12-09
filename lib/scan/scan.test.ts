@@ -45,7 +45,7 @@ describe("parseScanResult", () => {
       '{"title":"","subject":"math"}]}';
     const items = parseHomeworkResult(answer, "2026-12-09", subjects, names)!;
     expect(items.map((i) => [i.title, i.date, i.categoryId, i.subjectId ?? null, i.due ?? null, i.notes ?? null])).toEqual([
-      ["中文作業 P.12-13", "2026-12-09", "homework", "chinese", "2026-12-10", null],
+      ["中文作業 P.12-13", "2026-12-10", "homework", "chinese", "2026-12-10", null], // dated on its hand-in day
       ["Eng WB p.30", "2026-12-09", "homework", "english", null, "簽名"],
       ["帶：視藝用品", "2026-12-09", "homework", null, null, "視藝"], // unreadable due dropped; unknown subject kept as a note
     ]);

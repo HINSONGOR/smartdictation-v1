@@ -16,6 +16,7 @@ import {
   examsView,
   parseDateKey,
   todayView,
+  isCarriedHomework,
   lastDays,
   type DayStatus,
   type ExamCard,
@@ -175,7 +176,8 @@ function TodayPanel({ data, today, onToggle }: { data: PlannerData; today: DateK
           : t("planner.keepGoing", { n: remaining });
   // Undone first, then done (with their check-in time).
   const todays = [...view.today.filter((task) => !task.done), ...view.today.filter((task) => task.done)];
-  const tomorrow = data.tasks.filter((task) => task.date === addDays(today, 1));
+  // Homework due tomorrow is already on today's list.
+  const tomorrow = data.tasks.filter((task) => task.date === addDays(today, 1) && !isCarriedHomework(task, today));
   const streak = checkInStreak(data.tasks, today);
   const examTitles = examTitleMap(data.tasks);
 
@@ -235,7 +237,14 @@ function TodayPanel({ data, today, onToggle }: { data: PlannerData; today: DateK
       {todays.length > 0 && (
         <Section title={t("planner.todayList")}>
           {todays.map((task) => (
-            <TaskRow key={task.id} task={task} options={data.options} examTitle={examTitles.get(task.examId ?? "")} onToggle={onToggle} />
+            <TaskRow
+              key={task.id}
+              task={task}
+              options={data.options}
+              examTitle={examTitles.get(task.examId ?? "")}
+              dueFrom={isCarriedHomework(task, today) ? today : undefined}
+              onToggle={onToggle}
+            />
           ))}
         </Section>
       )}

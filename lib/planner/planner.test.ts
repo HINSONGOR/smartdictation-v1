@@ -5,7 +5,7 @@ import { createLocalRepositories } from "@/lib/data/local/localRepositories";
 import { ServiceError } from "@/lib/errors";
 import type { PracticeSession, StudentTask } from "@/types";
 import { PlannerService } from "./PlannerService";
-import { addDays, autoDoneAt, categoriesOf, dateKey, checkInStreak, occurrenceDays, occurrenceId, repeatsOn, dayStatus, daysBetween, examsView, isDateKey, lastDays, monthGrid, schoolYearOf, todayView, weekOf } from "./plannerRules";
+import { addDays, autoDoneAt, categoriesOf, dateKey, checkInStreak, isCarriedHomework, occurrenceDays, occurrenceId, repeatsOn, dayStatus, daysBetween, examsView, isDateKey, lastDays, monthGrid, schoolYearOf, todayView, weekOf } from "./plannerRules";
 
 const T = "2026-10-26T00:00:00.000Z";
 const codeOf = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => (e instanceof ServiceError ? e.code : String(e)));
@@ -39,10 +39,10 @@ describe("plannerRules", () => {
   it("splits overdue / today / upcoming, counts today's progress and exam countdowns", () => {
     const view = todayView(
       [
-        task({ id: "late", date: "2026-10-24" }),
-        task({ id: "lateDone", date: "2026-10-24", done: true }),
-        task({ id: "now", date: "2026-10-26", done: true }),
-        task({ id: "now2", date: "2026-10-26", time: "08:00" }),
+        task({ id: "late", date: "2026-10-24", categoryId: "other" }),
+        task({ id: "lateDone", date: "2026-10-24", done: true, categoryId: "other" }),
+        task({ id: "now", date: "2026-10-26", done: true, categoryId: "other" }),
+        task({ id: "now2", date: "2026-10-26", time: "08:00", categoryId: "other" }),
         task({ id: "exam", categoryId: "exam", date: "2026-11-02" }),
         task({ id: "farExam", categoryId: "exam", date: "2026-11-20" }),
       ],
@@ -53,6 +53,25 @@ describe("plannerRules", () => {
     expect([view.done, view.total]).toEqual([1, 2]);
     expect(view.countdowns.map((c) => [c.task.id, c.days])).toEqual([["exam", 7]]);
     expect(view.upcoming.map((t) => t.id)).toEqual(["exam"]);
+  });
+
+  it("keeps homework with a deadline on today's list every day until it is ticked", () => {
+    const today = "2026-10-26";
+    const view = todayView(
+      [
+        task({ id: "dueFri", date: "2026-10-30" }), // before the deadline
+        task({ id: "late", date: "2026-10-23" }), // after the deadline, still not ticked
+        task({ id: "tickedToday", date: "2026-10-30", done: true, doneAt: new Date(2026, 9, 26, 18).toISOString() }),
+        task({ id: "tickedBefore", date: "2026-10-30", done: true, doneAt: new Date(2026, 9, 25, 18).toISOString() }),
+        task({ id: "routineMissed", date: "2026-10-23", routineId: "r" }),
+      ],
+      today,
+    );
+    expect(view.today.map((t) => t.id).sort()).toEqual(["dueFri", "late", "tickedToday"]);
+    expect(view.overdue).toEqual([]); // a repeat's missed day is neither carried nor overdue
+    expect(view.upcoming).toEqual([]);
+    expect([view.done, view.total]).toEqual([1, 3]);
+    expect(isCarriedHomework(task({ date: "2026-10-30", categoryId: "exam" }), today)).toBe(false);
   });
 
   it("computes day status, the week and the check-in streak (days without tasks are skipped)", () => {

@@ -100,8 +100,8 @@ export function parseScanResult(
 }
 
 /**
- * Parse a homework diary (學生手冊) answer: every entry becomes homework to do today,
- * with its hand-in date (if written) kept as `due`. Returns null when the answer isn't readable JSON.
+ * Parse a homework diary (學生手冊) answer: every entry becomes homework dated on its hand-in day
+ * (today when none is written), also kept as `due`. Returns null when the answer isn't readable JSON.
  */
 export function parseHomeworkResult(
   text: string,
@@ -121,11 +121,13 @@ export function parseHomeworkResult(
     const subjectId = matchSubject(rawSubject, subjects, subjectNames);
     const notes = [str(entry.notes), !subjectId && rawSubject ? rawSubject : ""].filter(Boolean).join(" · ");
     const due = str(entry.due);
+    // The hand-in date is the task's date: it stays on today's list every day until ticked.
+    const deadline = isDateKey(due) && due > today ? due : today;
     items.push({
       key: `scan-${keySeq++}`,
       include: true,
       title,
-      date: today,
+      date: deadline,
       dateMissing: false,
       categoryId: "homework",
       ...(subjectId ? { subjectId } : {}),

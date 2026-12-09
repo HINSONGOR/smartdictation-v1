@@ -63,8 +63,9 @@ begin
         and t.data->>'categoryId' = 'homework'
         and coalesce((t.data->>'done')::boolean, false) = false
         and t.data->'repeat' is null                              -- hidden template of a repeating task
+        -- due today or tomorrow, or past its deadline (a missed day of a repeating task doesn't count)
         and (t.data->>'date' = to_char(r.local_now, 'YYYY-MM-DD')
-             or (t.data->>'date' < to_char(r.local_now, 'YYYY-MM-DD') and t.data->>'routineId' is null))
+             or (t.data->>'routineId' is null and t.data->>'date' <= to_char(r.local_now + interval '1 day', 'YYYY-MM-DD')))
     ) as n
     from ready r
     join public.push_subscriptions s on s.endpoint = r.endpoint

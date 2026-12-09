@@ -150,15 +150,26 @@ export interface TodayView {
 
 const COUNTDOWN_CATEGORIES = new Set(["exam", "dictation"]);
 
+/**
+ * Homework due on another day stays on today's list every day until it is ticked — before the
+ * deadline and after it. Once ticked it shows (done) for the rest of that day, then leaves.
+ */
+export function isCarriedHomework(task: StudentTask, today: DateKey): boolean {
+  if (task.categoryId !== "homework" || task.routineId || task.repeat || task.date === today) return false;
+  if (!task.done) return true;
+  return Boolean(task.doneAt) && dateKey(new Date(task.doneAt!)) === today;
+}
+
 export function todayView(tasks: StudentTask[], today: DateKey): TodayView {
   const sorted = [...tasks].sort(byDateTime);
-  const todays = sorted.filter((t) => t.date === today);
+  const carried = (t: StudentTask) => isCarriedHomework(t, today);
+  const todays = sorted.filter((t) => t.date === today || carried(t));
   const horizon = addDays(today, 14);
   return {
     // A missed day of a repeating task doesn't pile up as overdue (it still shows in check-in).
-    overdue: sorted.filter((t) => !t.done && t.date < today && !t.routineId),
+    overdue: sorted.filter((t) => !t.done && t.date < today && !t.routineId && !carried(t)),
     today: todays,
-    upcoming: sorted.filter((t) => !t.done && t.date > today && t.date <= horizon),
+    upcoming: sorted.filter((t) => !t.done && t.date > today && t.date <= horizon && !carried(t)),
     countdowns: sorted
       .filter((t) => !t.done && COUNTDOWN_CATEGORIES.has(t.categoryId))
       .map((task) => ({ task, days: daysBetween(today, task.date) }))
