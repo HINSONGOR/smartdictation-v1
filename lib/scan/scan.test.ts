@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planRevision } from "@/lib/planner/revisionPlan";
 import { subjectsOf } from "@/lib/planner/plannerRules";
-import { parseScanResult, scopeFromNotes } from "./scanItems";
+import { parseHomeworkResult, parseScanResult, scopeFromNotes } from "./scanItems";
 
 const subjects = subjectsOf({ id: "planner", categories: [], subjects: [{ id: "s-phy", name: "物理", color: "teal" }], updatedAt: "" });
 const NAMES: Record<string, string[]> = { chinese: ["中文", "Chinese"], english: ["英文", "English"], math: ["數學", "Maths"], gs: ["常識"] };
@@ -34,6 +34,22 @@ describe("parseScanResult", () => {
   it("returns null for unreadable answers and [] for nothing found", () => {
     expect(parseScanResult("Sorry, I can't read this.", "2026-10-26", subjects, names)).toBeNull();
     expect(parseScanResult('{"items":[]}', "2026-10-26", subjects, names)).toEqual([]);
+  });
+
+  it("turns a homework diary page into today's homework, keeping hand-in dates and order", () => {
+    const answer =
+      '{"items":[' +
+      '{"title":"中文作業 P.12-13","subject":"中文","due":"2026-12-10","notes":null},' +
+      '{"title":"Eng WB p.30","subject":"english","due":null,"notes":"簽名"},' +
+      '{"title":"帶：視藝用品","subject":"視藝","due":"12月11日"},' +
+      '{"title":"","subject":"math"}]}';
+    const items = parseHomeworkResult(answer, "2026-12-09", subjects, names)!;
+    expect(items.map((i) => [i.title, i.date, i.categoryId, i.subjectId ?? null, i.due ?? null, i.notes ?? null])).toEqual([
+      ["中文作業 P.12-13", "2026-12-09", "homework", "chinese", "2026-12-10", null],
+      ["Eng WB p.30", "2026-12-09", "homework", "english", null, "簽名"],
+      ["帶：視藝用品", "2026-12-09", "homework", null, null, "視藝"], // unreadable due dropped; unknown subject kept as a note
+    ]);
+    expect(parseHomeworkResult("no json", "2026-12-09", subjects, names)).toBeNull();
   });
 
   it("moves an old \"範圍：…\" notes line into the scope", () => {

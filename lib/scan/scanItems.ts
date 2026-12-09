@@ -21,6 +21,8 @@ export interface ScannedItem {
   /** Exam / dictation coverage, one part per entry. */
   scope: string[];
   notes?: string;
+  /** Homework diary: the hand-in date, when one was written. */
+  due?: DateKey;
 }
 
 const KIND_TO_CATEGORY: Record<string, string> = {
@@ -97,7 +99,45 @@ export function parseScanResult(
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
 }
 
-const SCOPE_LINE = /^\s*(?:範圍|Scope)\s*[:：]\s*(.+)$/i;
+/**
+ * Parse a homework diary (學生手冊) answer: every entry becomes homework to do today,
+ * with its hand-in date (if written) kept as `due`. Returns null when the answer isn't readable JSON.
+ */
+export function parseHomeworkResult(
+  text: string,
+  today: DateKey,
+  subjects: SubjectView[],
+  subjectNames: (s: SubjectView) => string[],
+): ScannedItem[] | null {
+  const json = extractJson(text) as { items?: unknown } | null;
+  if (!json || !Array.isArray(json.items)) return null;
+
+  const items: ScannedItem[] = [];
+  for (const entry of json.items as Raw[]) {
+    if (!entry || typeof entry !== "object") continue;
+    const title = str(entry.title).slice(0, 60);
+    if (!title) continue;
+    const rawSubject = str(entry.subject);
+    const subjectId = matchSubject(rawSubject, subjects, subjectNames);
+    const notes = [str(entry.notes), !subjectId && rawSubject ? rawSubject : ""].filter(Boolean).join(" · ");
+    const due = str(entry.due);
+    items.push({
+      key: `scan-${keySeq++}`,
+      include: true,
+      title,
+      date: today,
+      dateMissing: false,
+      categoryId: "homework",
+      ...(subjectId ? { subjectId } : {}),
+      scope: [],
+      ...(notes ? { notes: notes.slice(0, 400) } : {}),
+      ...(isDateKey(due) ? { due } : {}),
+    });
+  }
+  return items;
+}
+
+const SCOPE_LINE =/^\s*(?:範圍|Scope)\s*[:：]\s*(.+)$/i;
 
 /**
  * Exams scanned before the scope field existed kept "範圍：第3課、第4課" as a line of their notes.

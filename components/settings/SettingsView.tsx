@@ -9,6 +9,7 @@ import { OwnerPanel } from "@/components/student/OwnerPanel";
 import { StudentSwitcher } from "@/components/student/StudentSwitcher";
 import { TTSTestPanel } from "@/components/tts/TTSTestPanel";
 import { Card, SectionTitle } from "@/components/ui/Card";
+import { HomeworkReminderSettings } from "./HomeworkReminderSettings";
 import { LanguageSelector } from "./LanguageSelector";
 import { ThemeSelector } from "./ThemeSelector";
 
@@ -40,6 +41,11 @@ export function SettingsView() {
         <Card>
           <SectionTitle>{t("owner.title")}</SectionTitle>
           <OwnerPanel onChanged={() => setOwnerVersion((v) => v + 1)} />
+        </Card>
+
+        <Card>
+          <SectionTitle>{t("reminder.settingsTitle")}</SectionTitle>
+          <HomeworkReminderSettings />
         </Card>
 
         <Card>

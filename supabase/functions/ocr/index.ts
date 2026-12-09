@@ -18,8 +18,10 @@ const CORS = {
 };
 
 type Language = "zh" | "en";
-type Target = "words" | "passage" | "events" | "qa";
-const TARGETS: Target[] = ["words", "passage", "events", "qa"];
+type Target = "words" | "passage" | "events" | "qa" | "homework";
+const TARGETS: Target[] = ["words", "passage", "events", "qa", "homework"];
+/** Targets answered as JSON that need today's date. */
+const DATED: Target[] = ["events", "homework"];
 /** Several pages read together (e.g. an exam timetable + a separate coverage sheet). */
 const MAX_IMAGES = 4;
 
@@ -60,6 +62,25 @@ function eventsPrompt(today: string): string {
     "- notes: other useful details (time, place, things to bring, amount), else null.",
     "- Leave out greetings, school name, signatures and general text with no date.",
     '- If nothing dated is found, return {"items":[]}.',
+  ].join("\n");
+}
+
+/** A page of the student's homework diary (學生手冊 / 家課冊) → JSON list of homework. */
+function homeworkPrompt(today: string): string {
+  return [
+    "You read photos of a Hong Kong primary school student's homework diary (學生手冊 / 家課冊 / Homework Diary), usually handwritten.",
+    `Today is ${today}. When a date has no year, use the nearest such date (school year runs September to August).`,
+    "Return JSON only, in this shape:",
+    '{"items":[{"title":string,"subject":"chinese"|"english"|"math"|"gs"|other subject name or null,"due":"YYYY-MM-DD" or null,"notes":string or null}]}',
+    "Rules:",
+    "- One item per homework entry (one line / row), in the written order. Things to bring or reply slips are items too (title like \"帶：視藝用品\", \"交回條\").",
+    "- If the page has several days, only take the entries of the newest day that has entries (the day the homework was given, usually today).",
+    "- title: the homework as written, short, in its language, keeping book names and pages, e.g. \"中文作業 P.12-13\", \"Eng WB p.30\", \"數學工作紙 2\". Do not translate or correct.",
+    "- subject: from the subject column / label or the homework itself: chinese (中文), english (英文), math (數學), gs (常識), else the subject name as written, or null.",
+    "- due: the hand-in date if one is written for that entry (交, due, 截止), else null.",
+    "- notes: other details written for that entry (e.g. 溫默書, 簽名), else null.",
+    "- Leave out the school name, the student's name and class, teacher / parent signatures, stamps and remarks that are not homework.",
+    '- If no homework is found, return {"items":[]}.',
   ].join("\n");
 }
 
@@ -115,16 +136,24 @@ Deno.serve(async (req) => {
   if (!photosOk || !["zh", "en"].includes(language ?? "") || !TARGETS.includes(target as Target)) {
     return json({ error: "badRequest" }, 400);
   }
-  if (target === "events" && !/^\d{4}-\d{2}-\d{2}$/.test(today ?? "")) return json({ error: "badRequest" }, 400);
+  if (DATED.includes(target!) && !/^\d{4}-\d{2}-\d{2}$/.test(today ?? "")) return json({ error: "badRequest" }, 400);
 
   const models = (Deno.env.get("GEMINI_MODELS") ?? "")
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  const instructions = target === "events" ? eventsPrompt(today!) : target === "qa" ? qaPrompt() : prompt(language!, target!);
+  const instructions =
+    target === "events"
+      ? eventsPrompt(today!)
+      : target === "homework"
+        ? homeworkPrompt(today!)
+        : target === "qa"
+          ? qaPrompt()
+          : prompt(language!, target!);
   const images = photos.map((p) => ({ inline_data: { mime_type: p.mimeType || "image/jpeg", data: p.image } }));
   const contents = [{ parts: [{ text: instructions }, ...images] }];
-  const base = target === "events" || target === "qa" ? { temperature: 0, responseMimeType: "application/json" } : { temperature: 0 };
+  const asJson = DATED.includes(target!) || target === "qa";
+  const base = asJson ? { temperature: 0, responseMimeType: "application/json" } : { temperature: 0 };
   // Reading text needs little "thinking"; low thinking answers much faster.
   const fast = JSON.stringify({ contents, generationConfig: { ...base, thinkingConfig: { thinkingLevel: "low" } } });
   const plain = JSON.stringify({ contents, generationConfig: base });

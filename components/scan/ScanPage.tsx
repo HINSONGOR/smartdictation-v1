@@ -13,7 +13,7 @@ import { photoFromFile } from "@/lib/ocr/photo";
 import { dateKey, type SubjectView } from "@/lib/planner/plannerRules";
 import type { PlannerOptions } from "@/lib/planner/PlannerService";
 import { planRevision } from "@/lib/planner/revisionPlan";
-import { parseScanResult, type ScannedItem } from "@/lib/scan/scanItems";
+import { parseHomeworkResult, parseScanResult, type ScannedItem } from "@/lib/scan/scanItems";
 import type { StudentSummary } from "@/lib/student/StudentService";
 import { TASK_LIMITS, type DateKey, type TaskInput } from "@/types";
 
@@ -44,6 +44,8 @@ export function ScanPage({ student }: { student: StudentSummary }) {
   const [target, setTarget] = useState(student.id);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** What the next photo is: a notice / timetable, or a page of the homework diary. */
+  const kind = useRef<"notice" | "handbook">("notice");
   const today: DateKey = dateKey(new Date());
 
   useEffect(() => {
@@ -51,7 +53,8 @@ export function ScanPage({ student }: { student: StudentSummary }) {
     services.students.listSelectable().then(setStudents);
   }, [services]);
 
-  function pickPhoto() {
+  function pickPhoto(what: "notice" | "handbook" = kind.current) {
+    kind.current = what;
     setError(null);
     if (!services.ocr.isAvailable()) {
       setError(t("error.cloud.signInRequired"));
@@ -70,10 +73,16 @@ export function ScanPage({ student }: { student: StudentSummary }) {
     setError(null);
     try {
       const photos = await Promise.all(files.map(photoFromFile));
-      const answer = await services.ocr.readEvents(photos, settings.locale === "en" ? "en" : "zh", today);
-      const items = parseScanResult(answer, today, options.subjects, subjectNames);
-      if (items === null) throw new Error("unreadable");
-      if (items.length === 0) setError(t("scan.nothingFound"));
+      const language = settings.locale === "en" ? "en" : "zh";
+      const handbook = kind.current === "handbook";
+      const answer = handbook ? await services.ocr.readHomework(photos, language, today) : await services.ocr.readEvents(photos, language, today);
+      const parsed = (handbook ? parseHomeworkResult : parseScanResult)(answer, today, options.subjects, subjectNames);
+      if (parsed === null) throw new Error("unreadable");
+      if (parsed.length === 0) setError(t("scan.nothingFound"));
+      // The hand-in date goes in front of the notes ("交：12月10日（四）").
+      const items = parsed.map((i) =>
+        i.due ? { ...i, notes: [t("scan.due", { date: formatDay(i.due, settings.locale) }), i.notes].filter(Boolean).join(" · ") } : i,
+      );
       const added = items.map((i) => ({ ...i, plan: i.categoryId === "exam" && i.scope.length > 0, planDays: 5, scopeText: i.scope.join("、") }));
       setRows((prev) => [...prev, ...added]);
       setPhase(had || added.length ? { kind: "review" } : { kind: "pick" });
@@ -173,10 +182,22 @@ export function ScanPage({ student }: { student: StudentSummary }) {
           <p className="text-4xl" aria-hidden="true">
             📷
           </p>
-          <Button className="min-h-12 text-base" disabled={phase.kind === "reading" || !options} onClick={pickPhoto}>
-            {phase.kind === "reading" ? t("scan.reading") : t("scan.pick")}
-          </Button>
+          {phase.kind === "reading" ? (
+            <Button className="min-h-12 text-base" disabled>
+              {t("scan.reading")}
+            </Button>
+          ) : (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button className="min-h-12 text-base" disabled={!options} onClick={() => pickPhoto("notice")}>
+                {t("scan.pick")}
+              </Button>
+              <Button variant="secondary" className="min-h-12 text-base" disabled={!options} onClick={() => pickPhoto("handbook")}>
+                {t("scan.pickHandbook")}
+              </Button>
+            </div>
+          )}
           <p className="text-xs text-muted">{t("scan.tip")}</p>
+          <p className="text-xs text-muted">{t("scan.handbookTip")}</p>
           <ErrorText>{error}</ErrorText>
         </Card>
       )}
@@ -216,7 +237,7 @@ export function ScanPage({ student }: { student: StudentSummary }) {
               <Button disabled={saving || included.length === 0 || undated > 0} onClick={addAll}>
                 {t("scan.addAll", { n: included.length })}
               </Button>
-              <Button variant="secondary" onClick={pickPhoto}>
+              <Button variant="secondary" onClick={() => pickPhoto()}>
                 {t("scan.addPhoto")}
               </Button>
               <Button

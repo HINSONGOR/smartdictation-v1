@@ -63,7 +63,7 @@ export interface CloudStore {
 }
 
 /** What a photo is expected to contain. */
-export type OcrTarget = "words" | "passage" | "events" | "qa";
+export type OcrTarget = "words" | "passage" | "events" | "qa" | "homework";
 
 export interface OcrRequest {
   /** Base64 image data (no data: prefix). */
@@ -71,7 +71,7 @@ export interface OcrRequest {
   mimeType: string;
   language: "zh" | "en";
   target: OcrTarget;
-  /** "events": today's date "YYYY-MM-DD", so dates without a year can be completed. */
+  /** "events" / "homework": today's date "YYYY-MM-DD", so dates without a year can be completed. */
   today?: string;
   /** Several pages read together (e.g. timetable + coverage sheet); `image` is then the first one. */
   images?: { image: string; mimeType: string }[];

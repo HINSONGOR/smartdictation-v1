@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { HomeworkReminder } from "@/components/planner/HomeworkReminder";
 import { ThemeMascot } from "@/components/theme/Mascot";
 import { useApp } from "./AppProvider";
 import { CloudStatusButton } from "./CloudStatusButton";
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
+      <HomeworkReminder />
     </div>
   );
 }

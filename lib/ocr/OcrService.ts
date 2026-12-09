@@ -75,6 +75,15 @@ export class OcrService {
    * Several photos are read together, so a coverage sheet without dates is matched to the timetable.
    */
   async readEvents(photos: Photo[], language: DictationLanguage, today: string): Promise<string> {
+    return this.readDated(photos, language, today, "events");
+  }
+
+  /** Homework diary (學生手冊) photos → the AI's JSON answer (parse with lib/scan/scanItems parseHomeworkResult). */
+  async readHomework(photos: Photo[], language: DictationLanguage, today: string): Promise<string> {
+    return this.readDated(photos, language, today, "homework");
+  }
+
+  private async readDated(photos: Photo[], language: DictationLanguage, today: string, target: "events" | "homework"): Promise<string> {
     if (!this.isAvailable()) throw new CloudError("cloud.signInRequired");
     const [first] = photos;
     return this.engine.recognize({
@@ -82,7 +91,7 @@ export class OcrService {
       mimeType: first.mimeType,
       ...(photos.length > 1 ? { images: photos.map((p) => ({ image: p.data, mimeType: p.mimeType })) } : {}),
       language,
-      target: "events",
+      target,
       today,
     });
   }
