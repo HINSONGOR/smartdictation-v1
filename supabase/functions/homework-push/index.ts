@@ -1,5 +1,5 @@
 // SmartStudy — sends the homework reminder notification (Web Push).
-// Deploy in Supabase → Edge Functions with the name "homework-push", and turn OFF "Verify JWT"
+// Deployed in Supabase → Edge Functions as "quick-service" (the name the dashboard kept), with "Verify JWT" OFF
 // for this function (it is called by the database scheduler, which proves itself with PUSH_CRON_SECRET).
 // Secrets (Edge Functions → Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_CRON_SECRET
 // (values in secrets/push-keys.txt). Called by supabase/migrations/005_homework_push.sql.

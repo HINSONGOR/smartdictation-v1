@@ -1,12 +1,12 @@
 -- Homework reminder as a phone / computer notification, even when the app is closed.
--- Run once in Supabase → SQL Editor, AFTER deploying the Edge Function "homework-push"
+-- Run once in Supabase → SQL Editor, AFTER deploying the Edge Function "quick-service"
 -- (supabase/functions/homework-push) and adding its secrets.
 --
 -- Before running: replace PASTE_PUSH_CRON_SECRET_HERE (one place below) with the PUSH_CRON_SECRET value
 -- from secrets/push-keys.txt — the same value as the Edge Function secret.
 --
 -- How it works: every 30 minutes (on the hour and half hour) the database looks for devices whose reminder time has passed today,
--- counts that student's unticked homework (from the synced tasks), and asks "homework-push" to send
+-- counts that student's unticked homework (from the synced tasks), and asks "quick-service" (code: supabase/functions/homework-push) to send
 -- a notification — again every 30 minutes until all is ticked, "no more today", or 10pm.
 -- Runs inside the database (a count only: no AI, no tokens) — no service_role key is used.
 
@@ -84,7 +84,7 @@ begin
 
   if jsonb_array_length(due) > 0 then
     perform net.http_post(
-      url := 'https://fuxulzawnxzrlibntehn.supabase.co/functions/v1/homework-push',
+      url := 'https://fuxulzawnxzrlibntehn.supabase.co/functions/v1/quick-service',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')
