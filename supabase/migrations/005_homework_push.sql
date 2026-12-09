@@ -2,7 +2,7 @@
 -- Run once in Supabase → SQL Editor, AFTER deploying the Edge Function "quick-service"
 -- (supabase/functions/homework-push) and adding its secrets.
 --
--- Before running: replace PASTE_PUSH_CRON_SECRET_HERE (one place below) with the PUSH_CRON_SECRET value
+-- Before running: put the PUSH_CRON_SECRET value into vault.create_secret below (the first argument),
 -- from secrets/push-keys.txt — the same value as the Edge Function secret.
 --
 -- How it works: every 30 minutes (on the hour and half hour) the database looks for devices whose reminder time has passed today,
