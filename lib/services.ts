@@ -13,6 +13,7 @@ import { MistakeService } from "@/lib/mistakes/MistakeService";
 import { OcrService } from "@/lib/ocr/OcrService";
 import { PlannerService } from "@/lib/planner/PlannerService";
 import { PromptService } from "@/lib/prompts/PromptService";
+import { PushService } from "@/lib/push/PushService";
 import { KnowledgeService } from "@/lib/knowledge/KnowledgeService";
 import { SettingsService } from "@/lib/settings/SettingsService";
 import { StatsService } from "@/lib/stats/StatsService";
@@ -32,6 +33,7 @@ export interface AppServices {
   prompts: PromptService;
   knowledge: KnowledgeService;
   ocr: OcrService;
+  push: PushService;
   tts: TTSService;
 }
 
@@ -63,6 +65,7 @@ export function getServices(): AppServices {
       prompts: new PromptService(repos.prompts),
       knowledge: new KnowledgeService(repos.knowledge),
       ocr: new OcrService(cloudStore, cloud),
+      push: new PushService(cloudStore, cloud, CLOUD_CONFIG.pushPublicKey),
       tts: new TTSService(createTTSProvider(APP_CONFIG.ttsProvider)),
     };
   }

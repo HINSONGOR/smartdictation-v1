@@ -23,11 +23,12 @@ describe("homework reminder", () => {
   });
 
   it("rings only when on, after the set time, and not turned off for today", () => {
-    const on = { enabled: true, time: "19:00", tone: "melody" as const };
+    const on = { enabled: true, time: "19:00", tone: "melody" as const, push: false };
     const at = (hh: number, mm: number) => new Date(2026, 11, 9, hh, mm);
     expect(reminderDue(on, at(18, 59), undefined)).toBe(false);
     expect(reminderDue(on, at(19, 0), undefined)).toBe(true);
     expect(reminderDue(on, at(21, 30), undefined)).toBe(true);
+    expect(reminderDue(on, at(22, 0), undefined)).toBe(false); // quiet from 10pm
     expect(reminderDue(on, at(21, 30), "2026-12-09")).toBe(false); // turned off today
     expect(reminderDue(on, at(21, 30), "2026-12-08")).toBe(true); // yesterday's "off" doesn't count
     expect(reminderDue({ ...on, enabled: false }, at(21, 30), undefined)).toBe(false);
@@ -35,8 +36,9 @@ describe("homework reminder", () => {
   });
 
   it("cleans stored settings", () => {
-    expect(cleanReminder({ enabled: true, time: "25:00", tone: "siren" as never })).toEqual({ enabled: true, time: "19:00", tone: "melody" });
-    expect(cleanReminder(undefined)).toEqual({ enabled: false, time: "19:00", tone: "melody" });
-    expect(cleanReminder({ enabled: true, time: "07:30", tone: "bell" })).toEqual({ enabled: true, time: "07:30", tone: "bell" });
+    expect(cleanReminder({ enabled: true, time: "25:00", tone: "siren" as never })).toEqual({ enabled: true, time: "19:00", tone: "melody", push: false });
+    expect(cleanReminder({ enabled: true, time: "19:45", tone: "bell", push: false }).time).toBe("19:30"); // half-hour steps
+    expect(cleanReminder(undefined)).toEqual({ enabled: false, time: "19:00", tone: "melody", push: false });
+    expect(cleanReminder({ enabled: true, time: "07:30", tone: "bell", push: true })).toEqual({ enabled: true, time: "07:30", tone: "bell", push: true });
   });
 });

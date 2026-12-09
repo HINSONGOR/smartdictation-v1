@@ -46,6 +46,43 @@ self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
+// Homework reminder sent by the cloud (supabase/functions/homework-push) while the app is closed.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "📚 SmartStudy", {
+      body: data.body || "",
+      icon: `${BASE}/icons/icon-192.png`,
+      badge: `${BASE}/icons/icon-192.png`,
+      tag: "homework-reminder", // a newer reminder replaces the older one
+      renotify: true,
+      requireInteraction: true,
+      data: { url: `${BASE}/${data.url || "dashboard"}` },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || HOME_URL;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).pathname.startsWith(BASE));
+      if (open) {
+        await open.focus();
+        return open.navigate(url).catch(() => undefined);
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;

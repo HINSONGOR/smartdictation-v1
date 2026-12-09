@@ -62,6 +62,26 @@ export interface CloudStore {
   push(userId: string, records: OutgoingRecord[]): Promise<RemoteRecord[]>;
 }
 
+/** One device's homework notification (table push_subscriptions; the family comes from the login). */
+export interface PushRegistration {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  studentId: string;
+  /** "HH:mm" */
+  remindAt: string;
+  timeZone: string;
+  locale: string;
+  /** "YYYY-MM-DD": no more notifications that day. */
+  offOn: string | null;
+}
+
+/** Stores which devices get the homework notification (sent by the cloud, see supabase/migrations/005). */
+export interface PushStore {
+  savePush(registration: PushRegistration): Promise<void>;
+  removePush(endpoint: string): Promise<void>;
+}
+
 /** What a photo is expected to contain. */
 export type OcrTarget = "words" | "passage" | "events" | "qa" | "homework";
 

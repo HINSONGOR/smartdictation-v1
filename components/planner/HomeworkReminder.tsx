@@ -12,14 +12,15 @@ import { plannerRoutes } from "./plannerUi";
 import { loopTone, unlockAudio } from "./reminderSound";
 
 const CHECK_EVERY_MS = 30_000;
-const SNOOZE_MS = 10 * 60_000;
+/** Same rhythm as the notification when the app is closed: again every 30 minutes. */
+const SNOOZE_MS = 30 * 60_000;
 
 /**
  * Homework reminder (this device, app open): from the set time, while today's homework isn't all
  * ticked, a tone plays and a list pops up where it can be ticked. Silent during dictation practice.
  */
 export function HomeworkReminder() {
-  const { t, services, settings, currentStudent, refresh, dataVersion } = useApp();
+  const { t, services, settings, preferredLocale, currentStudent, refresh, dataVersion } = useApp();
   const pathname = usePathname();
   const [pending, setPending] = useState<StudentTask[] | null>(null);
   const [allDone, setAllDone] = useState(false);
@@ -29,6 +30,12 @@ export function HomeworkReminder() {
   const studentId = currentStudent?.id;
   const practising = pathname.includes("/practice");
   const open = pending !== null;
+
+  // Notification when the app is closed: keep the cloud's copy of time / student / "no more today" current.
+  useEffect(() => {
+    if (!studentId || !reminder?.enabled || !reminder.push) return;
+    services.push.update({ studentId, remindAt: reminder.time, locale: preferredLocale, offOn: offOn ?? null }).catch(() => undefined);
+  }, [services, studentId, reminder, offOn, preferredLocale]);
 
   // Browsers only allow sound after a tap: any tap on the page unlocks it for later.
   useEffect(() => {

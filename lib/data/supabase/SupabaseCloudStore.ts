@@ -7,6 +7,8 @@ import {
   type OcrEngine,
   type OcrRequest,
   type OutgoingRecord,
+  type PushRegistration,
+  type PushStore,
   type RemoteRecord,
   type SignUpResult,
 } from "../cloud";
@@ -62,7 +64,7 @@ function toCloudError(error: unknown): CloudError {
 }
 
 /** Supabase implementation: email + password auth, one `sync_records` table protected by RLS. */
-export class SupabaseCloudStore implements CloudStore, OcrEngine {
+export class SupabaseCloudStore implements CloudStore, OcrEngine, PushStore {
   private readonly client: SupabaseClient;
 
   constructor(
@@ -152,6 +154,29 @@ export class SupabaseCloudStore implements CloudStore, OcrEngine {
       throw toCloudError(error);
     }
     return data?.text ?? "";
+  }
+
+  async savePush(r: PushRegistration): Promise<void> {
+    const { error } = await this.client.from("push_subscriptions").upsert(
+      {
+        endpoint: r.endpoint,
+        p256dh: r.p256dh,
+        auth: r.auth,
+        student_id: r.studentId,
+        remind_at: r.remindAt,
+        time_zone: r.timeZone,
+        locale: r.locale,
+        off_on: r.offOn,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "endpoint" },
+    );
+    if (error) throw toCloudError(error);
+  }
+
+  async removePush(endpoint: string): Promise<void> {
+    const { error } = await this.client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    if (error) throw toCloudError(error);
   }
 
   async push(userId: string, records: OutgoingRecord[]): Promise<RemoteRecord[]> {

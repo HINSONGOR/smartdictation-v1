@@ -15,9 +15,11 @@ export interface HomeworkReminder {
   /** "HH:mm", local time. */
   time: string;
   tone: ReminderTone;
+  /** Also send a notification when the app is closed (Web Push through the cloud). */
+  push: boolean;
 }
 
-export const DEFAULT_HOMEWORK_REMINDER: HomeworkReminder = { enabled: false, time: "19:00", tone: "melody" };
+export const DEFAULT_HOMEWORK_REMINDER: HomeworkReminder = { enabled: false, time: "19:00", tone: "melody", push: false };
 
 /** Per-device app settings. */
 export interface AppSettings {
