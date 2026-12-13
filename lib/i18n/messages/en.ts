@@ -735,6 +735,8 @@ export const en: Messages = {
   "knowledge.pack.idioms": "🀄 Chinese idioms fill-in: 6 idioms (Chinese)",
   "knowledge.pack.idioms.desc": "Meaning, examples, trigger words and review cards for 6 idioms; also makes a dictation list ({n} items)",
   "knowledge.pack.idioms2": "🀄 Chinese idioms fill-in: 6 more idioms (Chinese)",
+  "knowledge.pack.paperBoat": "⛵ Chinese fill-in: 8 words from 《紙船》 (exam + dictation)",
+  "knowledge.pack.paperBoat.desc": "Meaning, examples, trigger words and review cards for 8 lesson words; also makes a dictation list ({n} items)",
   "knowledge.pack.idioms2.desc": "Meaning, examples, trigger words and review cards for 6 more idioms; also makes a dictation list ({n} items)",
   "knowledge.packListMade": "Dictation list “{title}” is ready.",
   "knowledge.goDictation": "✏️ Dictation: {title}",

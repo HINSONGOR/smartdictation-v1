@@ -5,6 +5,7 @@ import { DISPLACEMENT_PACK } from "./packsDisplacement";
 import { IDIOMS_LIST_TITLE, IDIOM_FILL_IN } from "./packsIdioms";
 import { IDIOMS_2_LIST_TITLE, IDIOM_FILL_IN_2 } from "./packsIdioms2";
 import { ENGLISH_TENSE_CARDS, ENGLISH_TENSE_NOTES } from "./packsEnglish";
+import { PAPER_BOAT_LIST_TITLE, PAPER_BOAT_WORDS } from "./packsPaperBoat";
 
 /**
  * Ready-made knowledge packs a family can add with one tap (not added automatically:
@@ -21,6 +22,7 @@ export interface KnowledgePack {
     | "knowledge.pack.fillIn"
     | "knowledge.pack.idioms"
     | "knowledge.pack.idioms2"
+    | "knowledge.pack.paperBoat"
     | "knowledge.pack.tenses"
     | "knowledge.pack.tenseCards";
   items: KnowledgeInput[];
@@ -146,6 +148,7 @@ export const KNOWLEDGE_PACKS: KnowledgePack[] = [
   { id: "fillIn", titleKey: "knowledge.pack.fillIn", items: FILL_IN_WORDS, dictationTitle: FILL_IN_LIST_TITLE },
   { id: "idioms", titleKey: "knowledge.pack.idioms", items: IDIOM_FILL_IN, dictationTitle: IDIOMS_LIST_TITLE },
   { id: "idioms2", titleKey: "knowledge.pack.idioms2", items: IDIOM_FILL_IN_2, dictationTitle: IDIOMS_2_LIST_TITLE },
+  { id: "paperBoat", titleKey: "knowledge.pack.paperBoat", items: PAPER_BOAT_WORDS, dictationTitle: PAPER_BOAT_LIST_TITLE },
   { id: "tenses", titleKey: "knowledge.pack.tenses", items: ENGLISH_TENSE_NOTES },
   { id: "tenseCards", titleKey: "knowledge.pack.tenseCards", items: ENGLISH_TENSE_CARDS },
 ];

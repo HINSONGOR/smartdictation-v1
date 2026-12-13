@@ -734,6 +734,8 @@ export const zhHK = {
   "knowledge.pack.idioms": "🀄 成語填充：6 個成語（觸發字）",
   "knowledge.pack.idioms.desc": "貽笑大方、碩果僅存、班門弄斧、螳螂捕蟬、無濟於事、嘩眾取寵：解釋、例句、觸發字同溫習咭，並會開埋默書範圍（共 {n} 項）",
   "knowledge.pack.idioms2": "🀄 成語填充：6 個成語（二）",
+  "knowledge.pack.paperBoat": "⛵ 詞語填充：紙船 8 個詞語（考試＋默書）",
+  "knowledge.pack.paperBoat.desc": "妄棄、無端、倘若、驚訝、至愛、萬水千山、吹捲、悲哀：解釋、例句、觸發字同溫習咭，並會開埋默書範圍（共 {n} 項）",
   "knowledge.pack.idioms2.desc": "罄竹難書、掩耳盜鈴、責無旁貸、庸人自擾、德高望重、馬首是瞻：解釋、例句、觸發字同溫習咭，並會開埋默書範圍（共 {n} 項）",
   "knowledge.packListMade": "已開默書範圍「{title}」。",
   "knowledge.goDictation": "✏️ 去默書：{title}",
