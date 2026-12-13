@@ -2,8 +2,11 @@ import type { Entity, ISODateString, StudentScoped } from "./common";
 
 /** 個人溫習知識庫: a student's own study notes, worked examples, Q&A cards and vocabulary. */
 
-export const KNOWLEDGE_KINDS = ["note", "example", "qa", "vocab"] as const;
+export const KNOWLEDGE_KINDS = ["note", "example", "qa", "vocab", "examWord"] as const;
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
+
+/** 生字 and 考試詞語 are both words: a meaning, example sentences, review and dictation. */
+export const isWordKind = (kind: KnowledgeKind): boolean => kind === "vocab" || kind === "examWord";
 
 export interface KnowledgeItem extends Entity, StudentScoped {
   kind: KnowledgeKind;

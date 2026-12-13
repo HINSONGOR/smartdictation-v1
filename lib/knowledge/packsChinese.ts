@@ -9,7 +9,7 @@ export const FILL_IN_LIST_TITLE = "詞語填充 7 個詞語";
 const note = (title: string, body: string): KnowledgeInput => ({ kind: "note", subjectId: "chinese", topic: TOPIC, title, body });
 /** First body line (the meaning, never the word itself) becomes the dictation hint. */
 const word = (title: string, lines: string[], examples: string[]): KnowledgeInput => ({
-  kind: "vocab",
+  kind: "examWord",
   subjectId: "chinese",
   topic: TOPIC,
   title,

@@ -6,7 +6,7 @@ export const knowledgeRoutes = {
   create: (kind?: KnowledgeKind) => (kind ? `/knowledge/edit?kind=${kind}` : "/knowledge/edit"),
 };
 
-export const KIND_ICON: Record<KnowledgeKind, string> = { note: "📝", example: "🧮", qa: "❓", vocab: "🔤" };
+export const KIND_ICON: Record<KnowledgeKind, string> = { note: "📝", example: "🧮", qa: "❓", vocab: "🀄", examWord: "📋" };
 
 /** Kinds that can be self-tested in review mode. */
-export const REVIEWABLE: KnowledgeKind[] = ["qa", "vocab"];
+export const REVIEWABLE: KnowledgeKind[] = ["qa", "vocab", "examWord"];

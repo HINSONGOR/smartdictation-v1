@@ -2,7 +2,7 @@ import type { KnowledgeRepository } from "@/lib/data";
 import { ServiceError } from "@/lib/errors";
 import { dateKey, schoolYearOf } from "@/lib/planner/plannerRules";
 import { createId, nowIso } from "@/lib/utils/id";
-import { DICTATION_LIMITS, KNOWLEDGE_KINDS, KNOWLEDGE_LIMITS, type DictationLanguage, type KnowledgeInput, type KnowledgeItem } from "@/types";
+import { DICTATION_LIMITS, KNOWLEDGE_KINDS, KNOWLEDGE_LIMITS, isWordKind, type DictationLanguage, type KnowledgeInput, type KnowledgeItem } from "@/types";
 
 /** 個人溫習知識庫: a student's notes, worked examples, Q&A cards and vocabulary. */
 export class KnowledgeService {
@@ -49,6 +49,23 @@ export class KnowledgeService {
     const fresh = inputs.filter((i) => !have.has(i.title));
     await this.createMany(studentId, fresh);
     return fresh.length;
+  }
+
+  /**
+   * A pack may move its words to another kind (e.g. 生字 → 考試詞語): items already added from it
+   * (same title and topic) follow. Returns how many changed.
+   */
+  async alignPackKinds(studentId: string, inputs: KnowledgeInput[]): Promise<number> {
+    const key = (i: { topic?: string; title: string }) => `${i.topic ?? ""}\u0000${i.title}`;
+    const want = new Map(inputs.map((i) => [key(i), i.kind]));
+    let changed = 0;
+    for (const item of await this.items.listByStudent(studentId)) {
+      const kind = want.get(key(item));
+      if (!kind || kind === item.kind || !isWordKind(kind) || !isWordKind(item.kind)) continue;
+      await this.items.save({ ...item, kind, updatedAt: nowIso() });
+      changed++;
+    }
+    return changed;
   }
 
   async update(studentId: string, id: string, input: KnowledgeInput): Promise<KnowledgeItem> {
@@ -106,7 +123,7 @@ export class KnowledgeService {
     if ((kind === "note" || kind === "example") && !body) throw new ServiceError("knowledge.bodyRequired");
     if ((kind === "example" || kind === "qa") && !answer) throw new ServiceError("knowledge.answerRequired");
     const examples =
-      kind === "vocab"
+      isWordKind(kind)
         ? (input.examples ?? [])
             .map((e) => e.trim().slice(0, KNOWLEDGE_LIMITS.exampleMaxLength))
             .filter(Boolean)
@@ -118,7 +135,7 @@ export class KnowledgeService {
       body,
       ...(input.subjectId ? { subjectId: input.subjectId } : {}),
       ...(topic ? { topic } : {}),
-      ...(answer && kind !== "note" && kind !== "vocab" ? { answer } : {}),
+      ...(answer && kind !== "note" && !isWordKind(kind) ? { answer } : {}),
       ...(examples.length ? { examples } : {}),
       ...(input.pinned ? { pinned: true } : {}),
     };
@@ -135,7 +152,7 @@ export function vocabLanguage(items: Pick<KnowledgeItem, "subjectId" | "title">[
 /** Word list text for a new dictation list: one "word | meaning" per line. */
 export function vocabItemsText(items: Pick<KnowledgeItem, "kind" | "title" | "body">[]): string {
   return items
-    .filter((i) => i.kind === "vocab")
+    .filter((i) => isWordKind(i.kind))
     .map((i) => {
       const hint = i.body.split("\n")[0].replace(/\|/g, "/").trim().slice(0, DICTATION_LIMITS.itemMaxLength);
       return hint ? `${i.title} | ${hint}` : i.title;

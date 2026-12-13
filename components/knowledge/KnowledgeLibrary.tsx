@@ -15,7 +15,7 @@ import { vocabItemsText, vocabLanguage } from "@/lib/knowledge/KnowledgeService"
 import { KNOWLEDGE_PACKS, type KnowledgePack } from "@/lib/knowledge/packs";
 import type { SubjectView } from "@/lib/planner/plannerRules";
 import type { StudentSummary } from "@/lib/student/StudentService";
-import { KNOWLEDGE_KINDS, type DictationList, type KnowledgeItem, type KnowledgeKind } from "@/types";
+import { KNOWLEDGE_KINDS, isWordKind, type DictationList, type KnowledgeItem, type KnowledgeKind } from "@/types";
 import { KIND_ICON, REVIEWABLE, knowledgeRoutes } from "./knowledgeUi";
 import { QaScanPanel } from "./QaScanPanel";
 import { ReviewDeck } from "./ReviewDeck";
@@ -48,7 +48,11 @@ export function KnowledgeLibrary({ student, focusId }: { student: StudentSummary
     );
 
   useEffect(() => {
-    services.knowledge.list(student.id).then(setItems);
+    // Words added from a pack follow the pack's kind (e.g. 紙船 words moved from 生字 to 考試詞語).
+    services.knowledge
+      .alignPackKinds(student.id, KNOWLEDGE_PACKS.flatMap((p) => p.items))
+      .then(() => services.knowledge.list(student.id))
+      .then(setItems);
     services.planner.options().then((o) => setSubjects(o.subjects));
     Promise.all([services.dictation.listForStudent(student.id, "zh"), services.dictation.listForStudent(student.id, "en")]).then(
       ([zh, en]) => setLists([...zh, ...en]),
@@ -69,7 +73,7 @@ export function KnowledgeLibrary({ student, focusId }: { student: StudentSummary
       const added = await services.knowledge.addPack(student.id, pack.items);
       setNotice(t("knowledge.packAdded", { n: added }));
       if (pack.dictationTitle) {
-        const words = pack.items.filter((i) => i.kind === "vocab");
+        const words = pack.items.filter((i) => isWordKind(i.kind));
         const language = vocabLanguage(words);
         const existing = lists.find((l) => l.language === language && l.title === pack.dictationTitle);
         setMadeList(
@@ -100,7 +104,7 @@ export function KnowledgeLibrary({ student, focusId }: { student: StudentSummary
   }, [items, subjectId, kind, query]);
 
   const reviewable = shown.filter((i) => REVIEWABLE.includes(i.kind));
-  const vocab = shown.filter((i) => i.kind === "vocab");
+  const vocab = shown.filter((i) => isWordKind(i.kind));
 
   async function makeDictationList() {
     const chosen = (items ?? []).filter((i) => picked.includes(i.id));
@@ -278,9 +282,9 @@ export function KnowledgeLibrary({ student, focusId }: { student: StudentSummary
               item={item}
               subjects={subjects}
               focused={item.id === focusId}
-              picking={picking && item.kind === "vocab"}
+              picking={picking && isWordKind(item.kind)}
               picked={picked.includes(item.id)}
-              list={item.kind === "vocab" ? listOfWord.get(item.title) : undefined}
+              list={isWordKind(item.kind) ? listOfWord.get(item.title) : undefined}
               onPick={(on) => setPicked((p) => (on ? [...p, item.id] : p.filter((x) => x !== item.id)))}
               onPin={async () => {
                 await services.knowledge.setPinned(student.id, item.id, !item.pinned);
@@ -427,7 +431,7 @@ function ItemCard({
           {open && (
             <div className="space-y-2">
               {item.body && <p className="text-sm whitespace-pre-line text-foreground">{item.body}</p>}
-              {item.kind === "vocab" && item.examples && (
+              {isWordKind(item.kind) && item.examples && (
                 <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground">
                   {item.examples.map((e, i) => (
                     <li key={i}>{e}</li>

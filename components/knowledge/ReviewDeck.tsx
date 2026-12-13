@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemeMascot } from "@/components/theme/Mascot";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { KnowledgeItem } from "@/types";
+import { isWordKind, type KnowledgeItem } from "@/types";
 import { KIND_ICON } from "./knowledgeUi";
 
 function shuffle<T>(items: T[]): T[] {
@@ -91,7 +91,7 @@ export function ReviewDeck({ studentId, items, onDone }: { studentId: string; it
 
         {revealed ? (
           <div className="space-y-2 rounded-control bg-surface-muted p-3 text-left">
-            {card.kind === "vocab" ? (
+            {isWordKind(card.kind) ? (
               <>
                 {card.body && <p className="whitespace-pre-line text-foreground">{card.body}</p>}
                 {card.examples?.map((e, i) => (

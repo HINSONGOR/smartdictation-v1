@@ -4,7 +4,7 @@ import { MemoryStore } from "@/lib/data/local/keyValueStore";
 import { createLocalRepositories } from "@/lib/data/local/localRepositories";
 import { DictationService, parseItems } from "@/lib/dictation/DictationService";
 import { ServiceError } from "@/lib/errors";
-import type { KnowledgeInput } from "@/types";
+import { isWordKind, type KnowledgeInput } from "@/types";
 import { subjectsOf } from "@/lib/planner/plannerRules";
 import { parseQaResult } from "@/lib/scan/qaScan";
 import { KnowledgeService, vocabItemsText, vocabLanguage } from "./KnowledgeService";
@@ -121,10 +121,23 @@ describe("knowledge packs", () => {
     expect(english.filter((i) => i.kind === "note")).toHaveLength(12); // 11 tenses + traps
     expect(english.filter((i) => i.kind === "qa")).toHaveLength(18);
     const chinese = items.filter((i) => i.subjectId === "chinese");
-    expect(chinese.filter((i) => i.kind === "vocab").map((i) => i.title)).toHaveLength(27); // 7 words + 6 + 6 idioms + 8 紙船 words
+    expect(chinese.filter((i) => i.kind === "vocab")).toHaveLength(12); // 成語: 6 + 6 idioms
+    expect(chinese.filter((i) => i.kind === "examWord")).toHaveLength(15); // 考試詞語: 7 words + 8 紙船 words
     expect(chinese.filter((i) => i.kind === "qa")).toHaveLength(27);
     expect(chinese.filter((i) => i.kind === "note")).toHaveLength(4);
     expect(math.length + english.length + chinese.length).toBe(items.length);
+  });
+
+  it("moves words added earlier as 成語 over to 考試詞語 when the pack says so", async () => {
+    const repos = createLocalRepositories(new MemoryStore());
+    const knowledge = new KnowledgeService(repos.knowledge);
+    await knowledge.addPack("a", PAPER_BOAT_WORDS.map((i) => (isWordKind(i.kind) ? { ...i, kind: "vocab" as const } : i)));
+    await knowledge.create("a", { kind: "vocab", title: "驚訝", body: "自己加的，另一課", topic: "第9課" }); // other topic: untouched
+    expect(await knowledge.alignPackKinds("a", PAPER_BOAT_WORDS)).toBe(8);
+    const items = await knowledge.list("a");
+    expect(items.filter((i) => i.kind === "examWord")).toHaveLength(8);
+    expect(items.find((i) => i.topic === "第9課")?.kind).toBe("vocab");
+    expect(await knowledge.alignPackKinds("a", PAPER_BOAT_WORDS)).toBe(0);
   });
 
   it.each([
@@ -133,7 +146,7 @@ describe("knowledge packs", () => {
     ["idioms (2)", IDIOM_FILL_IN_2, ["罄竹難書", "掩耳盜鈴", "責無旁貸", "庸人自擾", "德高望重", "馬首是瞻"]],
     ["紙船 words", PAPER_BOAT_WORDS, ["妄棄", "無端", "倘若", "驚訝", "至愛", "萬水千山", "吹捲", "悲哀"]],
   ])("%s make a dictation list whose hints never give the word away", (_name, pack, titles) => {
-    const words = pack.filter((i) => i.kind === "vocab");
+    const words = pack.filter((i) => isWordKind(i.kind));
     expect(words.map((w) => w.title)).toEqual(titles);
     expect(vocabLanguage(words)).toBe("zh");
     const lines = vocabItemsText(words).split("\n");

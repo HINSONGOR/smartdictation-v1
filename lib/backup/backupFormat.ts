@@ -86,7 +86,7 @@ const VALID = {
     isStr(r.createdAt),
   planner: (r: Rec) => isNonEmpty(r.id) && Array.isArray(r.categories) && Array.isArray(r.subjects),
   knowledge: (r: Rec) =>
-    isNonEmpty(r.id) && isNonEmpty(r.studentId) && ["note", "example", "qa", "vocab"].includes(r.kind as string) && isStr(r.title) && isStr(r.body) && isStr(r.createdAt),
+    isNonEmpty(r.id) && isNonEmpty(r.studentId) && ["note", "example", "qa", "vocab", "examWord"].includes(r.kind as string) && isStr(r.title) && isStr(r.body) && isStr(r.createdAt),
   prompts: (r: Rec) =>
     isNonEmpty(r.id) &&
     (r.ownerStudentId === null || isNonEmpty(r.ownerStudentId)) &&

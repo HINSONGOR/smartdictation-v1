@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorText, TextInput } from "@/components/ui/TextInput";
 import { errorMessage, type MessageKey } from "@/lib/i18n";
 import type { SubjectView } from "@/lib/planner/plannerRules";
-import { KNOWLEDGE_KINDS, KNOWLEDGE_LIMITS, type KnowledgeItem, type KnowledgeKind } from "@/types";
+import { KNOWLEDGE_KINDS, KNOWLEDGE_LIMITS, isWordKind, type KnowledgeItem, type KnowledgeKind } from "@/types";
 import { KIND_ICON, knowledgeRoutes } from "./knowledgeUi";
 
 const TEXTAREA =
@@ -151,7 +151,7 @@ function Form({ studentId, item, subjects, initialKind }: { studentId: string; i
           </label>
         )}
 
-        {kind === "vocab" && (
+        {isWordKind(kind) && (
           <label className="block space-y-1">
             <span className="text-sm font-medium text-foreground">{t("knowledge.examples")}</span>
             <textarea value={examples} onChange={(e) => setExamples(e.target.value)} rows={4} className={TEXTAREA} placeholder={t("knowledge.examplesPlaceholder")} />
